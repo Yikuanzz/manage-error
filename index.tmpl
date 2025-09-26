@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>错误码管理系统</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2318181b'/%3E%3Cpath d='M12 6v7' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.5' r='1.5' fill='%23ffffff'/%3E%3C/svg%3E" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            color: #18181b;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: #18181b;
+            margin-bottom: 40px;
+            padding: 40px 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            fill: #3f3f46;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #18181b;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #71717a;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e4e4e7;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: #f4f4f5;
+            color: #18181b;
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-bottom: 1px solid #e4e4e7;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-header-icon {
+            width: 24px;
+            height: 24px;
+            fill: #52525b;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .form-col {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #3f3f46;
+            font-size: 14px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d4d4d8;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: white;
+            color: #18181b;
+        }
+
+        /* 下拉列表 - zinc 风格 */
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-color: white;
+            border: 1px solid #d4d4d8;
+            color: #18181b;
+            padding: 10px 40px 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.2;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+            cursor: pointer;
+            accent-color: #18181b;
+        }
+
+        select:hover {
+            border-color: #a1a1aa;
+            background-color: #fafafa;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #18181b;
+            box-shadow: 0 0 0 4px rgba(24, 24, 27, 0.08);
+            background-color: #ffffff;
+        }
+
+        select:disabled {
+            background-color: #f4f4f5;
+            color: #a1a1aa;
+            cursor: not-allowed;
+        }
+
+        /* 隐藏旧版 Edge 的默认下拉箭头 */
+        select::-ms-expand { display: none; }
+
+        /* 选项样式（不同浏览器支持度有限） */
+        select option {
+            padding: 8px 12px;
+            background: #ffffff;
+            color: #18181b;
+            border: none;
+        }
+
+        select option:hover { background: #f4f4f5; }
+        select option:checked { background: #e4e4e7; color: #18181b; }
+
+        /* 自定义下拉（跨浏览器统一样式，用于过滤器） */
+        .custom-select {
+            position: relative;
+            min-width: 120px;
+        }
+        .custom-select-trigger {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d4d4d8;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #18181b;
+            font-size: 14px;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .custom-select-trigger:hover { border-color: #a1a1aa; background: #fafafa; }
+        .custom-select.open .custom-select-trigger { border-color: #18181b; box-shadow: 0 0 0 4px rgba(24,24,27,0.08); }
+        .custom-select .chevron {
+            width: 16px; height: 16px; flex-shrink: 0; color: #52525b; transition: transform 0.2s ease;
+        }
+        .custom-select.open .chevron { transform: rotate(180deg); }
+        .custom-options {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0; right: 0;
+            background: #ffffff;
+            border: 1px solid #e4e4e7;
+            border-radius: 8px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        .custom-select.open .custom-options { display: block; }
+        .custom-option {
+            padding: 10px 12px;
+            cursor: pointer;
+            color: #18181b;
+        }
+        .custom-option:hover { background: #f4f4f5; }
+        .custom-option.selected { background: #e4e4e7; }
+
+        input::placeholder {
+            color: #9ca3af;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #18181b;
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border: 1px solid #d4d4d8;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            text-decoration: none;
+            background: #ffffff;
+            color: #18181b;
+        }
+
+        .btn-icon {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .btn-primary {
+            background: #18181b;
+            color: white;
+            border-color: #18181b;
+        }
+
+        .btn-primary:hover {
+            background: #27272a;
+            border-color: #27272a;
+        }
+
+        .btn-success {
+            background: #ffffff;
+            color: #18181b;
+            border-color: #d4d4d8;
+        }
+
+        .btn-success:hover {
+            background: #f4f4f5;
+            border-color: #a1a1aa;
+        }
+
+        .btn-warning {
+            background: #ffffff;
+            color: #18181b;
+            border-color: #d4d4d8;
+        }
+
+        .btn-warning:hover {
+            background: #f4f4f5;
+            border-color: #a1a1aa;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            border-color: #dc2626;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #52525b;
+            border: 1px solid #d4d4d8;
+        }
+
+        .btn-secondary:hover {
+            background: #f4f4f5;
+            border-color: #a1a1aa;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e4e4e7;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e4e4e7;
+        }
+
+        th {
+            background: #f4f4f5;
+            font-weight: 600;
+            color: #3f3f46;
+            position: sticky;
+            top: 0;
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        .badge-domain {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        .badge-category {
+            background: #fef3f2;
+            color: #450a0a;
+            border-color: #fed7d7;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        :root { --control-height: 44px; }
+        /* 统一搜索区控件高度 */
+        .search-bar .search-input,
+        .search-bar .custom-select-trigger,
+        .search-bar .btn {
+            height: var(--control-height);
+        }
+        /* 统一内边距与视觉对齐 */
+        .search-bar .search-input { padding: 0 12px; }
+        .search-bar .custom-select-trigger { padding: 0 12px; }
+        .search-bar .btn { padding: 0 16px; }
+
+        .filter-select {
+            min-width: 120px;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .alert-success {
+            background: #f0fdf4;
+            border-color: #16a34a;
+            color: #15803d;
+        }
+
+        .alert-danger {
+            background: #fef2f2;
+            border-color: #dc2626;
+            color: #b91c1c;
+        }
+
+        .alert-info {
+            background: #f0f9ff;
+            border-color: #0284c7;
+            color: #0369a1;
+        }
+
+        .modal {
+            display: none; /* 打开时改为 flex */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 0 auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 1px solid #e4e4e7;
+        }
+
+        .modal-header {
+            background: #f4f4f5;
+            color: #18181b;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e4e4e7;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .close {
+            color: #71717a;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 4px;
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        .close:hover {
+            background: #e4e4e7;
+            color: #18181b;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #71717a;
+        }
+
+        .loading::after {
+            content: "";
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e4e4e7;
+            border-top: 3px solid #18181b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .export-section {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .code-preview {
+            background: #f9fafb;
+            border: 1px solid #e4e4e7;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            color: #374151;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .form-row {
+                flex-direction: column;
+            }
+
+            .search-bar {
+                flex-direction: column;
+            }
+
+            .export-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        /* 隐藏原生 select（仍保留可触发 change 事件） */
+        .hidden-select { position: absolute; opacity: 0; pointer-events: none; height: 0; width: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="header">
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L13.09 8.26L19 7L18.74 13.74L23.64 15.14L20.14 20.86L14.14 19.14L9.86 23.64L8.26 18.74L2 19L3.26 13.09L1 12L3.26 10.91L2 5L8.26 5.26L9.86 0.36L14.14 4.86L20.14 3.14L23.64 8.86L18.74 10.26L19 16L13.09 15.74L12 22L10.91 15.74L5 16L5.26 10.26L0.36 8.86L3.86 3.14L9.86 4.86L14.14 0.36L18.86 3.64L22.64 9.14L16.74 10.91L17 16L10.91 15.74L12 22Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <h1>错误码管理系统</h1>
+            <p>统一管理和查询项目错误码，支持多语言和分类管理</p>
+        </div>
+
+        <!-- 消息提示区域 -->
+        <div id="messageArea"></div>
+
+        <!-- 新增错误码卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                新增错误码
+            </div>
+            <div class="card-body">
+                <form id="createForm">
+                    <div class="form-row">
+                        <div class="form-col">
+                            <label for="domain">领域 *</label>
+                            <input type="text" id="domain" name="domain" placeholder="如: AUTH, ORDER, PAY" required>
+                        </div>
+                        <div class="form-col">
+                            <label for="category">分类 *</label>
+                            <input type="text" id="category" name="category" placeholder="如: USER, DB, NETWORK" required>
+                        </div>
+                        <div class="form-col">
+                            <label for="code">错误码 *</label>
+                            <input type="text" id="code" name="code" placeholder="如: 001, 002" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-col">
+                            <label for="message_cn">中文消息 *</label>
+                            <input type="text" id="message_cn" name="message_cn" placeholder="如: 用户不存在" required>
+                        </div>
+                        <div class="form-col">
+                            <label for="message_en">英文消息</label>
+                            <input type="text" id="message_en" name="message_en" placeholder="如: User not found">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="suggestion">解决建议</label>
+                        <textarea id="suggestion" name="suggestion" placeholder="如: 请检查用户ID是否正确"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        创建错误码
+                    </button>
+                    <button type="reset" class="btn btn-secondary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C9.61324 21 7.49407 20.1015 5.93137 18.6569" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M3 16L5.93137 18.6569L8.5 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        重置表单
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 错误码列表卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="2"/>
+                    <path d="M9 12H15M9 16H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                错误码列表
+            </div>
+            <div class="card-body">
+                <!-- 搜索和过滤 -->
+                <div class="search-bar">
+                    <input type="text" id="searchInput" class="search-input" placeholder="搜索错误码、消息或建议...">
+                    <div class="filters">
+                        <!-- 自定义下拉 - 领域 -->
+                        <div class="custom-select filter-select" data-target="domainFilter">
+                            <button type="button" class="custom-select-trigger">
+                                <span class="label">所有领域</span>
+                                <svg class="chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <div class="custom-options"></div>
+                        </div>
+                        <select id="domainFilter" class="hidden-select">
+                            <option value="">所有领域</option>
+                        </select>
+
+                        <!-- 自定义下拉 - 分类 -->
+                        <div class="custom-select filter-select" data-target="categoryFilter">
+                            <button type="button" class="custom-select-trigger">
+                                <span class="label">所有分类</span>
+                                <svg class="chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <div class="custom-options"></div>
+                        </div>
+                        <select id="categoryFilter" class="hidden-select">
+                            <option value="">所有分类</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="loadErrorCodes()">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C9.61324 21 7.49407 20.1015 5.93137 18.6569" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M3 16L5.93137 18.6569L8.5 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            刷新
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 加载状态 -->
+                <div id="loading" class="loading">加载中...</div>
+
+                <!-- 错误码表格 -->
+                <div class="table-container">
+                    <table id="errorCodesTable">
+                        <thead>
+                            <tr>
+                                <th>完整错误码</th>
+                                <th>领域</th>
+                                <th>分类</th>
+                                <th>中文消息</th>
+                                <th>英文消息</th>
+                                <th>解决建议</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="errorCodesBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导出和SDK卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                导出和SDK
+            </div>
+            <div class="card-body">
+                <div class="export-section">
+                    <button class="btn btn-success" onclick="exportErrorCodes()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14 2V8H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        导出JSON
+                    </button>
+                    <button class="btn btn-warning" onclick="showSDKGuide()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M14.7 6.3C15.1 5.9 15.1 5.3 14.7 4.9C14.3 4.5 13.7 4.5 13.3 4.9L11 7.2L8.7 4.9C8.3 4.5 7.7 4.5 7.3 4.9C6.9 5.3 6.9 5.9 7.3 6.3L9.6 8.6L7.3 10.9C6.9 11.3 6.9 11.9 7.3 12.3C7.7 12.7 8.3 12.7 8.7 12.3L11 10L13.3 12.3C13.7 12.7 14.3 12.7 14.7 12.3C15.1 11.9 15.1 11.3 14.7 10.9L12.4 8.6L14.7 6.3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                        SDK使用指南
+                    </button>
+                    <button class="btn btn-secondary" onclick="showAPIDoc()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 19.5C4 18.1193 5.11929 17 6.5 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M6.5 2H20V22H6.5C5.11929 22 4 20.8807 4 19.5V4.5C4 3.11929 5.11929 2 6.5 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        API文档
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑模态框 -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M18.5 2.5C18.8978 2.10217 19.4374 1.87868 20 1.87868C20.5626 1.87868 21.1022 2.10217 21.5 2.5C21.8978 2.89783 22.1213 3.43739 22.1213 4C22.1213 4.56261 21.8978 5.10217 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    编辑错误码
+                </h3>
+                <button class="close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editFullCode">
+                    <div class="form-row">
+                        <div class="form-col">
+                            <label for="editDomain">领域</label>
+                            <input type="text" id="editDomain" readonly>
+                        </div>
+                        <div class="form-col">
+                            <label for="editCategory">分类</label>
+                            <input type="text" id="editCategory" readonly>
+                        </div>
+                        <div class="form-col">
+                            <label for="editCode">错误码</label>
+                            <input type="text" id="editCode" readonly>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-col">
+                            <label for="editMessageCn">中文消息 *</label>
+                            <input type="text" id="editMessageCn" required>
+                        </div>
+                        <div class="form-col">
+                            <label for="editMessageEn">英文消息</label>
+                            <input type="text" id="editMessageEn">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSuggestion">解决建议</label>
+                        <textarea id="editSuggestion"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H16L21 8V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M17 21V13H7V21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M7 3V8H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        保存修改
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        取消
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- SDK指南模态框 -->
+    <div id="sdkModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M14.7 6.3C15.1 5.9 15.1 5.3 14.7 4.9C14.3 4.5 13.7 4.5 13.3 4.9L11 7.2L8.7 4.9C8.3 4.5 7.7 4.5 7.3 4.9C6.9 5.3 6.9 5.9 7.3 6.3L9.6 8.6L7.3 10.9C6.9 11.3 6.9 11.9 7.3 12.3C7.7 12.7 8.3 12.7 8.7 12.3L11 10L13.3 12.3C13.7 12.7 14.3 12.7 14.7 12.3C15.1 11.9 15.1 11.3 14.7 10.9L12.4 8.6L14.7 6.3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    Go SDK 使用指南
+                </h3>
+                <button class="close" onclick="closeSDKModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h4>1. 导出错误码数据</h4>
+                <div class="code-preview">curl http://localhost:8080/api/export > error_codes.json</div>
+                
+                <h4>2. 在代码中使用</h4>
+                <div class="code-preview">package main
+
+import (
+    "fmt"
+    "log"
+)
+
+func main() {
+    // 加载错误码数据
+    err := LoadErrorCodes("error_codes.json")
+    if err != nil {
+        log.Fatalf("加载错误码失败: %v", err)
+    }
+    
+    // 使用错误码
+    if IsValidErrorCode("AUTH-USER-001") {
+        message := GetErrorMessage("AUTH-USER-001")
+        fmt.Printf("错误消息: %s\n", message)
+    }
+}</div>
+
+                <h4>3. 主要方法</h4>
+                <div class="code-preview">• LoadErrorCodes(filePath) - 加载错误码数据
+• GetErrorMessage(code) - 获取错误消息
+• IsValidErrorCode(code) - 检查错误码是否有效
+• GetErrorCodeInfo(code) - 获取完整错误码信息</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API 基础路径
+        const API_BASE = '/api';
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadErrorCodes();
+            loadDomains();
+            loadCategories();
+            
+            // 绑定搜索事件
+            document.getElementById('searchInput').addEventListener('input', filterTable);
+            document.getElementById('domainFilter').addEventListener('change', () => { syncCustomSelect('domainFilter'); filterTable(); });
+            document.getElementById('categoryFilter').addEventListener('change', () => { syncCustomSelect('categoryFilter'); filterTable(); });
+            
+            // 绑定表单提交事件
+            document.getElementById('createForm').addEventListener('submit', createErrorCode);
+            document.getElementById('editForm').addEventListener('submit', updateErrorCode);
+
+            // 初始化自定义下拉
+            initCustomSelects();
+        });
+
+        // 显示消息
+        function showMessage(message, type = 'info') {
+            const messageArea = document.getElementById('messageArea');
+            const alertClass = `alert-${type}`;
+            
+            let iconSvg = '';
+            if (type === 'success') {
+                iconSvg = '<svg class="alert-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            } else if (type === 'danger') {
+                iconSvg = '<svg class="alert-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M15 9L9 15M9 9L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            } else {
+                iconSvg = '<svg class="alert-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 16V12M12 8H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            }
+            
+            messageArea.innerHTML = `
+                <div class="alert ${alertClass}">
+                    ${iconSvg}
+                    <span>${message}</span>
+                    <button style="margin-left: auto; background: none; border: none; font-size: 18px; cursor: pointer; color: currentColor;" onclick="this.parentElement.remove()">×</button>
+                </div>
+            `;
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                const alert = messageArea.querySelector('.alert');
+                if (alert) alert.remove();
+            }, 3000);
+        }
+
+        // 加载错误码列表
+        async function loadErrorCodes() {
+            try {
+                document.getElementById('loading').style.display = 'block';
+                const response = await fetch(`${API_BASE}/error-codes`);
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    renderErrorCodes(data.data.list || []);
+                } else {
+                    showMessage('加载错误码失败: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('网络错误: ' + error.message, 'danger');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // 渲染错误码表格
+        function renderErrorCodes(errorCodes) {
+            const tbody = document.getElementById('errorCodesBody');
+            tbody.innerHTML = '';
+            
+            if (errorCodes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999;">暂无错误码数据</td></tr>';
+                return;
+            }
+            
+            errorCodes.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${item.full_code}</strong></td>
+                    <td><span class="badge badge-domain">${item.domain}</span></td>
+                    <td><span class="badge badge-category">${item.category}</span></td>
+                    <td>${item.message_cn || '-'}</td>
+                    <td>${item.message_en || '-'}</td>
+                    <td>${item.suggestion || '-'}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editErrorCode('${item.full_code}')">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M18.5 2.5C18.8978 2.10217 19.4374 1.87868 20 1.87868C20.5626 1.87868 21.1022 2.10217 21.5 2.5C21.8978 2.89783 22.1213 3.43739 22.1213 4C22.1213 4.56261 21.8978 5.10217 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            编辑
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteErrorCode('${item.full_code}')">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 6H5H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M8 6V4C8 3.46957 8.21071 2.96086 8.58579 2.58579C8.96086 2.21071 9.46957 2 10 2H14C14.5304 2 15.0391 2.21071 15.4142 2.58579C15.7893 2.96086 16 3.46957 16 4V6M19 6V20C19 20.5304 18.7893 21.0391 18.4142 21.4142C18.0391 21.7893 17.5304 22 17 22H7C6.46957 22 5.96086 21.7893 5.58579 21.4142C5.21071 21.0391 5 20.5304 5 20V6H19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            删除
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // 渲染后立即应用当前筛选与搜索
+            filterTable();
+        }
+
+        // 创建错误码
+        async function createErrorCode(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                const response = await fetch(`${API_BASE}/error-codes`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 201) {
+                    showMessage('✅ 错误码创建成功！', 'success');
+                    event.target.reset();
+                    loadErrorCodes();
+                    loadDomains();
+                    loadCategories();
+                } else {
+                    showMessage('❌ 创建失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误: ' + error.message, 'danger');
+            }
+        }
+
+        // 编辑错误码
+        async function editErrorCode(fullCode) {
+            try {
+                const response = await fetch(`${API_BASE}/error-codes/${fullCode}`);
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    const item = data.data;
+                    document.getElementById('editFullCode').value = item.full_code;
+                    document.getElementById('editDomain').value = item.domain;
+                    document.getElementById('editCategory').value = item.category;
+                    document.getElementById('editCode').value = item.code;
+                    document.getElementById('editMessageCn').value = item.message_cn;
+                    document.getElementById('editMessageEn').value = item.message_en || '';
+                    document.getElementById('editSuggestion').value = item.suggestion || '';
+                    
+                    document.getElementById('editModal').style.display = 'flex';
+                } else {
+                    showMessage('❌ 获取错误码详情失败: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误: ' + error.message, 'danger');
+            }
+        }
+
+        // 更新错误码
+        async function updateErrorCode(event) {
+            event.preventDefault();
+            
+            const fullCode = document.getElementById('editFullCode').value;
+            const formData = new FormData(event.target);
+            const data = {
+                message_cn: formData.get('editMessageCn') || document.getElementById('editMessageCn').value,
+                message_en: formData.get('editMessageEn') || document.getElementById('editMessageEn').value,
+                suggestion: formData.get('editSuggestion') || document.getElementById('editSuggestion').value
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/error-codes/${fullCode}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    showMessage('✅ 错误码更新成功！', 'success');
+                    closeEditModal();
+                    loadErrorCodes();
+                } else {
+                    showMessage('❌ 更新失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误: ' + error.message, 'danger');
+            }
+        }
+
+        // 删除错误码
+        async function deleteErrorCode(fullCode) {
+            if (!confirm(`确定要删除错误码 "${fullCode}" 吗？此操作不可恢复！`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/error-codes/${fullCode}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    showMessage('✅ 错误码删除成功！', 'success');
+                    loadErrorCodes();
+                } else {
+                    showMessage('❌ 删除失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误: ' + error.message, 'danger');
+            }
+        }
+
+        // 加载域名列表
+        async function loadDomains() {
+            try {
+                const response = await fetch(`${API_BASE}/domains`);
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    const select = document.getElementById('domainFilter');
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">所有领域</option>';
+                    
+                    (data.data || []).forEach(domain => {
+                        const option = document.createElement('option');
+                        option.value = domain;
+                        option.textContent = domain;
+                        select.appendChild(option);
+                    });
+                    
+                    select.value = currentValue;
+                    rebuildCustomOptions('domainFilter');
+                }
+            } catch (error) {
+                console.error('加载域名失败:', error);
+            }
+        }
+
+        // 加载分类列表
+        async function loadCategories() {
+            try {
+                const domain = document.getElementById('domainFilter').value;
+                const url = domain ? `${API_BASE}/categories?domain=${domain}` : `${API_BASE}/categories`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    const select = document.getElementById('categoryFilter');
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">所有分类</option>';
+                    
+                    (data.data || []).forEach(category => {
+                        const option = document.createElement('option');
+                        option.value = category;
+                        option.textContent = category;
+                        select.appendChild(option);
+                    });
+                    
+                    select.value = currentValue;
+                    rebuildCustomOptions('categoryFilter');
+                }
+            } catch (error) {
+                console.error('加载分类失败:', error);
+            }
+        }
+
+        // 表格过滤
+        function filterTable() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const domainFilter = document.getElementById('domainFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            const rows = document.querySelectorAll('#errorCodesBody tr');
+            
+            rows.forEach(row => {
+                if (row.cells.length === 1) return; // 跳过空数据行
+                
+                const fullCode = row.cells[0].textContent.toLowerCase();
+                const domain = row.cells[1].textContent.trim();
+                const category = row.cells[2].textContent.trim();
+                const messageCn = row.cells[3].textContent.toLowerCase();
+                const messageEn = row.cells[4].textContent.toLowerCase();
+                const suggestion = row.cells[5].textContent.toLowerCase();
+                
+                const matchesSearch = !searchTerm || 
+                    fullCode.includes(searchTerm) || domain.toLowerCase().includes(searchTerm) || category.toLowerCase().includes(searchTerm) ||
+                    messageCn.includes(searchTerm) || 
+                    messageEn.includes(searchTerm) || 
+                    suggestion.includes(searchTerm);
+                
+                const matchesDomain = !domainFilter || domain === domainFilter;
+                const matchesCategory = !categoryFilter || category === categoryFilter;
+                
+                row.style.display = (matchesSearch && matchesDomain && matchesCategory) ? '' : 'none';
+            });
+        }
+
+        // 导出错误码
+        async function exportErrorCodes() {
+            try {
+                const response = await fetch(`${API_BASE}/export`);
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `error_codes_${new Date().getTime()}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    showMessage('📋 错误码导出成功！', 'success');
+                } else {
+                    showMessage('❌ 导出失败，请稍后重试', 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 导出错误: ' + error.message, 'danger');
+            }
+        }
+
+        // 显示SDK指南
+        function showSDKGuide() {
+            document.getElementById('sdkModal').style.display = 'flex';
+        }
+
+        // 显示API文档
+        function showAPIDoc() {
+            window.open('/', '_blank');
+        }
+
+        // 关闭编辑模态框
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // 关闭SDK模态框
+        function closeSDKModal() {
+            document.getElementById('sdkModal').style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const editModal = document.getElementById('editModal');
+            const sdkModal = document.getElementById('sdkModal');
+            
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+            if (event.target === sdkModal) {
+                closeSDKModal();
+            }
+        }
+
+        // 域名选择变化时更新分类列表由上方初始化事件统一处理
+
+        // ---------- 自定义下拉逻辑 ----------
+        function initCustomSelects() {
+            document.querySelectorAll('.custom-select').forEach(wrapper => {
+                const trigger = wrapper.querySelector('.custom-select-trigger');
+                const optionsBox = wrapper.querySelector('.custom-options');
+                const targetId = wrapper.getAttribute('data-target');
+                const hiddenSelect = document.getElementById(targetId);
+
+                const updateLabel = () => {
+                    const label = wrapper.querySelector('.label');
+                    const text = hiddenSelect.options[hiddenSelect.selectedIndex]?.text || '全部';
+                    label.textContent = text;
+                };
+
+                trigger.addEventListener('click', () => {
+                    closeAllCustomSelects(wrapper);
+                    wrapper.classList.toggle('open');
+                });
+
+                optionsBox.addEventListener('click', (e) => {
+                    const optionEl = e.target.closest('.custom-option');
+                    if (!optionEl) return;
+                    const value = optionEl.getAttribute('data-value');
+                    hiddenSelect.value = value;
+                    hiddenSelect.dispatchEvent(new Event('change'));
+                    updateLabel();
+                    wrapper.classList.remove('open');
+                    Array.from(optionsBox.children).forEach(el => el.classList.toggle('selected', el === optionEl));
+                });
+
+                // 初次构建
+                rebuildCustomOptions(targetId);
+                updateLabel();
+            });
+
+            // 点击外部关闭
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.custom-select')) closeAllCustomSelects();
+            });
+        }
+
+        function closeAllCustomSelects(except) {
+            document.querySelectorAll('.custom-select').forEach(w => { if (w !== except) w.classList.remove('open'); });
+        }
+
+        function rebuildCustomOptions(selectId) {
+            const hiddenSelect = document.getElementById(selectId);
+            const wrapper = document.querySelector(`.custom-select[data-target="${selectId}"]`);
+            if (!hiddenSelect || !wrapper) return;
+            const optionsBox = wrapper.querySelector('.custom-options');
+            optionsBox.innerHTML = '';
+            Array.from(hiddenSelect.options).forEach(opt => {
+                const div = document.createElement('div');
+                div.className = 'custom-option' + (opt.selected ? ' selected' : '');
+                div.textContent = opt.textContent;
+                div.setAttribute('data-value', opt.value);
+                optionsBox.appendChild(div);
+            });
+            syncCustomSelect(selectId);
+        }
+
+        function syncCustomSelect(selectId) {
+            const hiddenSelect = document.getElementById(selectId);
+            const wrapper = document.querySelector(`.custom-select[data-target="${selectId}"]`);
+            if (!hiddenSelect || !wrapper) return;
+            const label = wrapper.querySelector('.label');
+            label.textContent = hiddenSelect.options[hiddenSelect.selectedIndex]?.text || label.textContent;
+            const value = hiddenSelect.value;
+            wrapper.querySelectorAll('.custom-option').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-value') === value);
+            });
+        }
+    </script>
+</body>
+</html>
