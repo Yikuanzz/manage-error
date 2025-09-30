@@ -2,11 +2,14 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
 )
 
@@ -163,12 +166,13 @@ func ListErrorCodes(c *gin.Context) {
 	// 获取查询参数
 	domain := c.Query("domain")
 	category := c.Query("category")
+	search := c.Query("search")
 	pageStr := c.Query("page")
 	pageSizeStr := c.Query("page_size")
 
 	// 设置默认分页参数
 	page := 1
-	pageSize := 10
+	pageSize := 10 // 每页显示10条记录
 
 	if pageStr != "" {
 		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
@@ -191,6 +195,13 @@ func ListErrorCodes(c *gin.Context) {
 
 	if category != "" {
 		query = query.Where("category = ?", category)
+	}
+
+	// 添加搜索功能
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.Where("full_code LIKE ? OR message_cn LIKE ? OR message_en LIKE ? OR suggestion LIKE ?",
+			searchPattern, searchPattern, searchPattern, searchPattern)
 	}
 
 	// 计算总数
@@ -225,7 +236,7 @@ func ListErrorCodes(c *gin.Context) {
 	})
 }
 
-// 获取所有域名列表
+// 获取所有领域列表
 func GetDomains(c *gin.Context) {
 	var domains []string
 	if err := DB.Model(&ErrorCode{}).Distinct("domain").Pluck("domain", &domains).Error; err != nil {
@@ -243,7 +254,7 @@ func GetDomains(c *gin.Context) {
 	})
 }
 
-// 获取指定域名下的分类列表
+// 获取指定领域下的分类列表
 func GetCategories(c *gin.Context) {
 	domain := c.Query("domain")
 	var categories []string
@@ -308,4 +319,211 @@ func ExportErrorCodes(c *gin.Context) {
 	c.Header("Content-Type", "application/json")
 
 	c.JSON(http.StatusOK, exportData)
+}
+
+// Excel导入结果结构
+type ImportResult struct {
+	Total      int      `json:"total"`      // 总行数
+	Success    int      `json:"success"`    // 成功导入数
+	Failed     int      `json:"failed"`     // 失败数
+	Duplicated int      `json:"duplicated"` // 重复数
+	Errors     []string `json:"errors"`     // 错误信息
+}
+
+// 上传并解析Excel文件
+func UploadExcel(c *gin.Context) {
+	// 获取上传的文件
+	file, header, err := c.Request.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, Response{
+			Code:    400,
+			Message: "文件上传失败: " + err.Error(),
+		})
+		return
+	}
+	defer file.Close()
+
+	// 检查文件类型
+	if !strings.HasSuffix(strings.ToLower(header.Filename), ".xlsx") &&
+		!strings.HasSuffix(strings.ToLower(header.Filename), ".xls") {
+		c.JSON(http.StatusBadRequest, Response{
+			Code:    400,
+			Message: "只支持Excel文件格式(.xlsx, .xls)",
+		})
+		return
+	}
+
+	// 解析Excel文件
+	result, err := parseExcelFile(file, header.Filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, Response{
+			Code:    400,
+			Message: "Excel文件解析失败: " + err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, Response{
+		Code:    200,
+		Message: "Excel文件解析完成",
+		Data:    result,
+	})
+}
+
+// 解析Excel文件
+func parseExcelFile(file interface{}, filename string) (*ImportResult, error) {
+	// 打开Excel文件
+	f, err := excelize.OpenReader(file.(io.Reader))
+	if err != nil {
+		return nil, fmt.Errorf("无法打开Excel文件: %v", err)
+	}
+	defer f.Close()
+
+	// 获取第一个工作表
+	sheetName := f.GetSheetName(0)
+	if sheetName == "" {
+		return nil, fmt.Errorf("Excel文件中没有找到工作表")
+	}
+
+	// 获取所有行
+	rows, err := f.GetRows(sheetName)
+	if err != nil {
+		return nil, fmt.Errorf("读取Excel数据失败: %v", err)
+	}
+
+	if len(rows) < 2 {
+		return nil, fmt.Errorf("Excel文件至少需要包含标题行和数据行")
+	}
+
+	// 解析标题行，确定列索引
+	headerRow := rows[0]
+	columnIndex := make(map[string]int)
+
+	for i, cell := range headerRow {
+		columnName := strings.TrimSpace(strings.ToLower(cell))
+		switch columnName {
+		case "领域", "域名", "domain", "模块", "系统", "服务":
+			columnIndex["domain"] = i
+		case "分类", "category", "类型", "类别":
+			columnIndex["category"] = i
+		case "错误码", "code", "错误代码", "错误编号":
+			columnIndex["code"] = i
+		case "版本", "version", "ver", "v":
+			columnIndex["version"] = i
+		case "中文消息", "message_cn", "messagecn", "中文描述", "错误描述", "描述":
+			columnIndex["message_cn"] = i
+		case "英文消息", "message_en", "messageen", "英文描述", "english":
+			columnIndex["message_en"] = i
+		case "解决建议", "建议", "suggestion", "解决方案", "处理建议":
+			columnIndex["suggestion"] = i
+		}
+	}
+
+	// 检查必需字段
+	requiredFields := []string{"domain", "category", "code", "message_cn"}
+	for _, field := range requiredFields {
+		if _, exists := columnIndex[field]; !exists {
+			return nil, fmt.Errorf("缺少必需列: %s", field)
+		}
+	}
+
+	result := &ImportResult{
+		Total:  len(rows) - 1, // 减去标题行
+		Errors: make([]string, 0),
+	}
+
+	// 处理数据行
+	for i, row := range rows[1:] {
+		rowNum := i + 2 // Excel行号从1开始，加上标题行
+
+		// 确保行有足够的列
+		if len(row) <= max(columnIndex) {
+			// 补齐空列
+			for len(row) <= max(columnIndex) {
+				row = append(row, "")
+			}
+		}
+
+		// 提取数据
+		errorCode := ErrorCode{
+			Domain:    strings.TrimSpace(row[columnIndex["domain"]]),
+			Category:  strings.TrimSpace(row[columnIndex["category"]]),
+			Code:      strings.TrimSpace(row[columnIndex["code"]]),
+			MessageCN: strings.TrimSpace(row[columnIndex["message_cn"]]),
+		}
+
+		// 设置版本号
+		if versionIndex, exists := columnIndex["version"]; exists && versionIndex < len(row) {
+			errorCode.Version = strings.TrimSpace(row[versionIndex])
+		}
+		if errorCode.Version == "" {
+			errorCode.Version = GetDefaultVersion()
+		}
+
+		// 设置英文消息
+		if enIndex, exists := columnIndex["message_en"]; exists && enIndex < len(row) {
+			errorCode.MessageEN = strings.TrimSpace(row[enIndex])
+		}
+
+		// 设置建议
+		if suggestionIndex, exists := columnIndex["suggestion"]; exists && suggestionIndex < len(row) {
+			errorCode.Suggestion = strings.TrimSpace(row[suggestionIndex])
+		}
+
+		// 验证数据
+		if errorCode.Domain == "" || errorCode.Category == "" || errorCode.Code == "" || errorCode.MessageCN == "" {
+			result.Failed++
+			result.Errors = append(result.Errors, fmt.Sprintf("第%d行: 领域、分类、错误码、中文消息不能为空", rowNum))
+			continue
+		}
+
+		// 验证版本号格式（如果版本号为空，使用默认值）
+		if errorCode.Version == "" {
+			errorCode.Version = GetDefaultVersion()
+		} else if err := ValidateVersion(errorCode.Version); err != nil {
+			// 如果版本号格式不正确，使用默认值
+			errorCode.Version = GetDefaultVersion()
+		}
+
+		// 生成完整错误码
+		errorCode.FullCode = GenerateFullCode(errorCode.Domain, errorCode.Category, errorCode.Code)
+		errorCode.CreatedAt = time.Now().Unix()
+		errorCode.UpdatedAt = time.Now().Unix()
+
+		// 检查是否已存在
+		var existing ErrorCode
+		err := DB.Where("full_code = ?", errorCode.FullCode).First(&existing).Error
+		if err == nil {
+			// 记录已存在，跳过
+			result.Duplicated++
+			continue
+		} else if err != gorm.ErrRecordNotFound {
+			// 数据库查询错误
+			result.Failed++
+			result.Errors = append(result.Errors, fmt.Sprintf("第%d行: 数据库查询错误: %v", rowNum, err))
+			continue
+		}
+
+		// 保存到数据库
+		if err := DB.Create(&errorCode).Error; err != nil {
+			result.Failed++
+			result.Errors = append(result.Errors, fmt.Sprintf("第%d行: 保存失败: %v", rowNum, err))
+			continue
+		}
+
+		result.Success++
+	}
+
+	return result, nil
+}
+
+// 辅助函数：获取map中的最大值
+func max(m map[string]int) int {
+	maxVal := 0
+	for _, v := range m {
+		if v > maxVal {
+			maxVal = v
+		}
+	}
+	return maxVal
 }

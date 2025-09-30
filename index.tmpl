@@ -375,6 +375,12 @@
             border-color: #fed7d7;
         }
 
+        .badge-version {
+            background: #f0f9ff;
+            color: #0369a1;
+            border-color: #bae6fd;
+        }
+
         .search-bar {
             display: flex;
             gap: 10px;
@@ -621,6 +627,10 @@
                             <label for="code">错误码 *</label>
                             <input type="text" id="code" name="code" placeholder="如: 001, 002" required>
                         </div>
+                        <div class="form-col">
+                            <label for="version">版本 *</label>
+                            <input type="text" id="version" name="version" placeholder="如: 1.0, 1.0.0" value="1.0" required pattern="^\d+\.\d+(\.\d+)?$" title="版本号格式应为 x.y 或 x.y.z，如：1.0 或 1.0.0">
+                        </div>
                     </div>
                     <div class="form-row">
                         <div class="form-col">
@@ -691,7 +701,7 @@
                         <select id="categoryFilter" class="hidden-select">
                             <option value="">所有分类</option>
                         </select>
-                        <button class="btn btn-primary" onclick="loadErrorCodes()">
+                        <button class="btn btn-primary" onclick="loadErrorCodes(1)">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C9.61324 21 7.49407 20.1015 5.93137 18.6569" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                 <path d="M3 16L5.93137 18.6569L8.5 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -712,6 +722,7 @@
                                 <th>完整错误码</th>
                                 <th>领域</th>
                                 <th>分类</th>
+                                <th>版本</th>
                                 <th>中文消息</th>
                                 <th>英文消息</th>
                                 <th>解决建议</th>
@@ -721,6 +732,69 @@
                         <tbody id="errorCodesBody">
                         </tbody>
                     </table>
+                </div>
+                
+                <!-- 分页控件 -->
+                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding: 0 20px;">
+                    <div class="pagination-info" style="color: #6b7280; font-size: 14px;">
+                        共 <span id="totalCount">0</span> 条记录，第 <span id="currentPage">1</span> 页，共 <span id="totalPages">1</span> 页
+                    </div>
+                    <div class="pagination-controls" style="display: flex; gap: 8px;">
+                        <button id="prevPage" class="btn btn-secondary" onclick="goToPreviousPage()" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            上一页
+                        </button>
+                        <div class="page-numbers" style="display: flex; gap: 4px;">
+                            <!-- 页码按钮将通过JavaScript动态生成 -->
+                        </div>
+                        <button id="nextPage" class="btn btn-secondary" onclick="goToNextPage()" disabled>
+                            下一页
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Excel导入卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <svg class="card-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M14 2V8H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 13H8M16 17H8M10 9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Excel文件导入
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="excelFile">选择Excel文件</label>
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" style="padding: 8px; border: 2px dashed #d4d4d8; border-radius: 8px; background: #fafafa; cursor: pointer;">
+                    <div style="margin-top: 8px; font-size: 12px; color: #71717a;">
+                        支持 .xlsx 和 .xls 格式，请确保Excel文件包含以下列：领域、分类、错误码、中文消息（必需），版本、英文消息、建议（可选）
+                    </div>
+                </div>
+                <div class="export-section">
+                    <button class="btn btn-primary" onclick="uploadExcel()" id="uploadBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        上传并导入
+                    </button>
+                    <button class="btn btn-secondary" onclick="downloadTemplate()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        下载模板
+                    </button>
                 </div>
             </div>
         </div>
@@ -791,6 +865,10 @@
                         <div class="form-col">
                             <label for="editCode">错误码</label>
                             <input type="text" id="editCode" readonly>
+                        </div>
+                        <div class="form-col">
+                            <label for="editVersion">版本</label>
+                            <input type="text" id="editVersion" readonly>
                         </div>
                     </div>
                     <div class="form-row">
@@ -880,14 +958,31 @@ func main() {
         
         // 页面加载完成后初始化
         document.addEventListener('DOMContentLoaded', function() {
-            loadErrorCodes();
-            loadDomains();
-            loadCategories();
+            // 延迟初始化，确保DOM完全加载
+            setTimeout(() => {
+                loadErrorCodes(1);
+                loadDomains();
+                loadCategories();
+            }, 100);
             
-            // 绑定搜索事件
-            document.getElementById('searchInput').addEventListener('input', filterTable);
-            document.getElementById('domainFilter').addEventListener('change', () => { syncCustomSelect('domainFilter'); filterTable(); });
-            document.getElementById('categoryFilter').addEventListener('change', () => { syncCustomSelect('categoryFilter'); filterTable(); });
+            // 绑定搜索事件 - 添加防抖
+            document.getElementById('searchInput').addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    filterTable();
+                }, 500); // 500ms防抖
+            });
+            document.getElementById('domainFilter').addEventListener('change', async () => { 
+                syncCustomSelect('domainFilter'); 
+                await loadCategories(); // 重新加载分类
+                filterTable(); 
+            });
+            document.getElementById('categoryFilter').addEventListener('change', () => { 
+                // 如果正在更新分类，不执行筛选
+                if (window.isUpdatingCategories) return;
+                syncCustomSelect('categoryFilter'); 
+                filterTable(); 
+            });
             
             // 绑定表单提交事件
             document.getElementById('createForm').addEventListener('submit', createErrorCode);
@@ -926,14 +1021,72 @@ func main() {
             }, 3000);
         }
 
+        // 分页状态
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalCount = 0;
+        
+        // 防抖定时器
+        let searchTimeout = null;
+        
+        // 防止重复加载的标志位
+        let isLoading = false;
+        let currentRequestId = 0;
+
         // 加载错误码列表
-        async function loadErrorCodes() {
+        async function loadErrorCodes(page = 1) {
+            // 防止重复调用
+            if (isLoading) {
+                console.log('loadErrorCodes: 正在加载中，跳过请求');
+                return;
+            }
+            
             try {
+                isLoading = true;
+                currentRequestId++;
+                const requestId = currentRequestId;
+                console.log(`loadErrorCodes: 开始加载第${page}页，请求ID=${requestId}`);
                 document.getElementById('loading').style.display = 'block';
-                const response = await fetch(`${API_BASE}/error-codes`);
+                
+                // 获取筛选参数
+                const searchTerm = document.getElementById('searchInput').value;
+                const domainFilter = document.getElementById('domainFilter').value;
+                const categoryFilter = document.getElementById('categoryFilter').value;
+                
+                // 构建查询参数
+                const params = new URLSearchParams({
+                    page: page,
+                    page_size: 10
+                });
+                
+                if (searchTerm) params.append('search', searchTerm);
+                if (domainFilter) params.append('domain', domainFilter);
+                if (categoryFilter) params.append('category', categoryFilter);
+                
+                const response = await fetch(`${API_BASE}/error-codes?${params.toString()}`);
                 const data = await response.json();
                 
+                // 检查请求是否仍然有效
+                if (requestId !== currentRequestId) {
+                    return;
+                }
+                
                 if (data.code === 200) {
+                    // 更新分页信息
+                    if (data.data.pagination) {
+                        totalPages = data.data.pagination.total_page;
+                        totalCount = data.data.pagination.total;
+                        console.log(`分页信息更新: 当前页=${page}, 总页数=${totalPages}, 总记录数=${totalCount}`);
+                    }
+                    
+                    // 更新当前页（在获取到totalPages之后）
+                    currentPage = page;
+                    console.log(`当前页更新为: ${currentPage}`);
+                    
+                    // 立即更新分页控件显示
+                    updatePagination();
+                    
+                    // 渲染错误码数据
                     renderErrorCodes(data.data.list || []);
                 } else {
                     showMessage('加载错误码失败: ' + data.message, 'danger');
@@ -942,6 +1095,160 @@ func main() {
                 showMessage('网络错误: ' + error.message, 'danger');
             } finally {
                 document.getElementById('loading').style.display = 'none';
+                // 延迟重置标志位，确保请求完成
+                setTimeout(() => {
+                    isLoading = false;
+                }, 200);
+            }
+        }
+
+        // 更新分页控件
+        function updatePagination() {
+            // 更新分页信息
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalPages').textContent = totalPages;
+
+            console.log(`updatePagination: currentPage=${currentPage}, totalPages=${totalPages}, totalCount=${totalCount}`);
+
+            // 更新上一页/下一页按钮状态
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            
+            if (prevBtn) {
+                const isFirstPage = currentPage <= 1;
+                prevBtn.disabled = isFirstPage;
+                prevBtn.style.opacity = isFirstPage ? '0.5' : '1';
+                prevBtn.style.cursor = isFirstPage ? 'not-allowed' : 'pointer';
+                console.log(`上一页按钮状态: disabled=${isFirstPage}`);
+                
+                // 重新绑定事件，确保按钮可以点击
+                prevBtn.onclick = function() {
+                    if (!isFirstPage && !isLoading) {
+                        goToPreviousPage();
+                    }
+                };
+            }
+            
+            if (nextBtn) {
+                const isLastPage = currentPage >= totalPages;
+                nextBtn.disabled = isLastPage;
+                nextBtn.style.opacity = isLastPage ? '0.5' : '1';
+                nextBtn.style.cursor = isLastPage ? 'not-allowed' : 'pointer';
+                console.log(`下一页按钮状态: disabled=${isLastPage}, currentPage=${currentPage}, totalPages=${totalPages}`);
+                
+                // 重新绑定事件，确保按钮可以点击
+                nextBtn.onclick = function() {
+                    if (!isLastPage && !isLoading) {
+                        goToNextPage();
+                    }
+                };
+            }
+
+            // 生成页码按钮
+            generatePageNumbers();
+        }
+
+        // 生成页码按钮
+        function generatePageNumbers() {
+            const pageNumbersContainer = document.querySelector('.page-numbers');
+            pageNumbersContainer.innerHTML = '';
+
+            const maxVisiblePages = 5; // 最多显示5个页码按钮
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            // 调整起始页码
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            // 添加第一页和省略号
+            if (startPage > 1) {
+                addPageButton(1);
+                if (startPage > 2) {
+                    addPageButton('...', true);
+                }
+            }
+
+            // 添加页码按钮
+            for (let i = startPage; i <= endPage; i++) {
+                addPageButton(i);
+            }
+            
+            // 确保第一页按钮总是存在（当总页数大于1时）
+            if (totalPages > 1 && startPage === 1) {
+                // 第一页已经在循环中添加了，不需要额外处理
+            }
+
+            // 添加最后一页和省略号
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    addPageButton('...', true);
+                }
+                addPageButton(totalPages);
+            }
+        }
+
+        // 添加页码按钮
+        function addPageButton(page, isEllipsis = false) {
+            const pageNumbersContainer = document.querySelector('.page-numbers');
+            const button = document.createElement('button');
+            
+            if (isEllipsis) {
+                button.textContent = page;
+                button.className = 'btn btn-secondary';
+                button.disabled = true;
+                button.style.cursor = 'default';
+            } else {
+                button.textContent = page;
+                button.className = page === currentPage ? 'btn btn-primary' : 'btn btn-secondary';
+                button.onclick = () => {
+                    if (!isLoading) {
+                        console.log(`点击页码按钮，跳转到第${page}页`);
+                        goToPage(page);
+                    }
+                };
+            }
+            
+            button.style.minWidth = '40px';
+            button.style.height = '40px';
+            pageNumbersContainer.appendChild(button);
+        }
+
+        // 跳转到指定页面
+        function goToPage(page) {
+            if (isLoading) return;
+            if (page >= 1 && page <= totalPages) {
+                loadErrorCodes(page);
+            }
+        }
+
+        // 上一页
+        function goToPreviousPage() {
+            if (isLoading) {
+                console.log('正在加载中，跳过上一页操作');
+                return;
+            }
+            if (currentPage > 1) {
+                console.log(`从第${currentPage}页跳转到第${currentPage - 1}页`);
+                loadErrorCodes(currentPage - 1);
+            } else {
+                console.log('已经是第一页，无法向前翻页');
+            }
+        }
+
+        // 下一页
+        function goToNextPage() {
+            if (isLoading) {
+                console.log('正在加载中，跳过下一页操作');
+                return;
+            }
+            if (currentPage < totalPages) {
+                console.log(`从第${currentPage}页跳转到第${currentPage + 1}页，总页数：${totalPages}`);
+                loadErrorCodes(currentPage + 1);
+            } else {
+                console.log(`已经是最后一页（第${currentPage}页），无法向后翻页，总页数：${totalPages}`);
             }
         }
 
@@ -951,7 +1258,7 @@ func main() {
             tbody.innerHTML = '';
             
             if (errorCodes.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999;">暂无错误码数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">暂无错误码数据</td></tr>';
                 return;
             }
             
@@ -961,6 +1268,7 @@ func main() {
                     <td><strong>${item.full_code}</strong></td>
                     <td><span class="badge badge-domain">${item.domain}</span></td>
                     <td><span class="badge badge-category">${item.category}</span></td>
+                    <td><span class="badge badge-version">${item.version}</span></td>
                     <td>${item.message_cn || '-'}</td>
                     <td>${item.message_en || '-'}</td>
                     <td>${item.suggestion || '-'}</td>
@@ -1009,7 +1317,7 @@ func main() {
                 if (result.code === 201) {
                     showMessage('✅ 错误码创建成功！', 'success');
                     event.target.reset();
-                    loadErrorCodes();
+                    loadErrorCodes(1);
                     loadDomains();
                     loadCategories();
                 } else {
@@ -1032,6 +1340,7 @@ func main() {
                     document.getElementById('editDomain').value = item.domain;
                     document.getElementById('editCategory').value = item.category;
                     document.getElementById('editCode').value = item.code;
+                    document.getElementById('editVersion').value = item.version;
                     document.getElementById('editMessageCn').value = item.message_cn;
                     document.getElementById('editMessageEn').value = item.message_en || '';
                     document.getElementById('editSuggestion').value = item.suggestion || '';
@@ -1071,7 +1380,7 @@ func main() {
                 if (result.code === 200) {
                     showMessage('✅ 错误码更新成功！', 'success');
                     closeEditModal();
-                    loadErrorCodes();
+                    loadErrorCodes(1);
                 } else {
                     showMessage('❌ 更新失败: ' + result.message, 'danger');
                 }
@@ -1095,7 +1404,7 @@ func main() {
                 
                 if (result.code === 200) {
                     showMessage('✅ 错误码删除成功！', 'success');
-                    loadErrorCodes();
+                    loadErrorCodes(1);
                 } else {
                     showMessage('❌ 删除失败: ' + result.message, 'danger');
                 }
@@ -1104,7 +1413,7 @@ func main() {
             }
         }
 
-        // 加载域名列表
+        // 加载领域列表
         async function loadDomains() {
             try {
                 const response = await fetch(`${API_BASE}/domains`);
@@ -1126,7 +1435,7 @@ func main() {
                     rebuildCustomOptions('domainFilter');
                 }
             } catch (error) {
-                console.error('加载域名失败:', error);
+                console.error('加载领域失败:', error);
             }
         }
 
@@ -1141,6 +1450,10 @@ func main() {
                 if (data.code === 200) {
                     const select = document.getElementById('categoryFilter');
                     const currentValue = select.value;
+                    
+                    // 使用标志位防止循环调用
+                    window.isUpdatingCategories = true;
+                    
                     select.innerHTML = '<option value="">所有分类</option>';
                     
                     (data.data || []).forEach(category => {
@@ -1152,6 +1465,12 @@ func main() {
                     
                     select.value = currentValue;
                     rebuildCustomOptions('categoryFilter');
+                    syncCustomSelect('categoryFilter');
+                    
+                    // 重置标志位
+                    setTimeout(() => {
+                        window.isUpdatingCategories = false;
+                    }, 100);
                 }
             } catch (error) {
                 console.error('加载分类失败:', error);
@@ -1159,34 +1478,18 @@ func main() {
         }
 
         // 表格过滤
+        // 筛选表格 - 现在使用服务端筛选
         function filterTable() {
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            const domainFilter = document.getElementById('domainFilter').value;
-            const categoryFilter = document.getElementById('categoryFilter').value;
+            // 如果正在加载中，不执行筛选操作
+            if (isLoading) {
+                console.log('filterTable: 正在加载中，跳过筛选操作');
+                return;
+            }
             
-            const rows = document.querySelectorAll('#errorCodesBody tr');
-            
-            rows.forEach(row => {
-                if (row.cells.length === 1) return; // 跳过空数据行
-                
-                const fullCode = row.cells[0].textContent.toLowerCase();
-                const domain = row.cells[1].textContent.trim();
-                const category = row.cells[2].textContent.trim();
-                const messageCn = row.cells[3].textContent.toLowerCase();
-                const messageEn = row.cells[4].textContent.toLowerCase();
-                const suggestion = row.cells[5].textContent.toLowerCase();
-                
-                const matchesSearch = !searchTerm || 
-                    fullCode.includes(searchTerm) || domain.toLowerCase().includes(searchTerm) || category.toLowerCase().includes(searchTerm) ||
-                    messageCn.includes(searchTerm) || 
-                    messageEn.includes(searchTerm) || 
-                    suggestion.includes(searchTerm);
-                
-                const matchesDomain = !domainFilter || domain === domainFilter;
-                const matchesCategory = !categoryFilter || category === categoryFilter;
-                
-                row.style.display = (matchesSearch && matchesDomain && matchesCategory) ? '' : 'none';
-            });
+            // 重置到第一页
+            console.log(`filterTable: 重置分页状态，currentPage从${currentPage}重置为1`);
+            currentPage = 1;
+            loadErrorCodes(1);
         }
 
         // 导出错误码
@@ -1221,7 +1524,101 @@ func main() {
 
         // 显示API文档
         function showAPIDoc() {
-            window.open('/', '_blank');
+            window.open('/api-doc', '_blank');
+        }
+
+        // 上传Excel文件
+        async function uploadExcel() {
+            const fileInput = document.getElementById('excelFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showMessage('请先选择Excel文件', 'danger');
+                return;
+            }
+
+            const uploadBtn = document.getElementById('uploadBtn');
+            const originalText = uploadBtn.innerHTML;
+            
+            try {
+                // 显示上传状态
+                uploadBtn.innerHTML = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 16V12M12 8H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>上传中...';
+                uploadBtn.disabled = true;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(`${API_BASE}/upload-excel`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.code === 200) {
+                    const data = result.data;
+                    let message = `✅ Excel文件导入完成！\n`;
+                    message += `📊 总行数: ${data.total}\n`;
+                    message += `✅ 成功导入: ${data.success}\n`;
+                    message += `⚠️ 跳过重复: ${data.duplicated}\n`;
+                    message += `❌ 失败: ${data.failed}`;
+                    
+                    if (data.errors && data.errors.length > 0) {
+                        message += `\n\n错误详情:\n${data.errors.slice(0, 5).join('\n')}`;
+                        if (data.errors.length > 5) {
+                            message += `\n... 还有 ${data.errors.length - 5} 个错误`;
+                        }
+                    }
+                    
+                    showMessage(message, data.failed > 0 ? 'danger' : 'success');
+                    
+                    // 清空文件输入
+                    fileInput.value = '';
+                    
+                    // 刷新错误码列表
+                    loadErrorCodes(1);
+                    loadDomains();
+                    loadCategories();
+                } else {
+                    showMessage('❌ 导入失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                showMessage('❌ 上传错误: ' + error.message, 'danger');
+            } finally {
+                // 恢复按钮状态
+                uploadBtn.innerHTML = originalText;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        // 下载Excel模板
+        function downloadTemplate() {
+            // 创建模板数据
+            const templateData = [
+                ['领域', '分类', '错误码', '版本', '中文消息', '英文消息', '解决建议'],
+                ['AUTH', 'USER', '001', '1.0', '用户不存在', 'User not found', '请检查用户ID是否正确'],
+                ['AUTH', 'USER', '002', '1.0', '密码错误', 'Invalid password', '请检查密码是否正确'],
+                ['ORDER', 'PAYMENT', '001', '1.0', '支付失败', 'Payment failed', '请检查支付信息'],
+                ['ORDER', 'PAYMENT', '002', '1.0', '余额不足', 'Insufficient balance', '请充值后重试']
+            ];
+
+            // 创建CSV内容
+            const csvContent = templateData.map(row => 
+                row.map(cell => `"${cell}"`).join(',')
+            ).join('\n');
+
+            // 创建并下载文件
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'error_codes_template.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showMessage('📋 Excel模板下载成功！请使用Excel打开并保存为.xlsx格式', 'info');
         }
 
         // 关闭编辑模态框
@@ -1247,7 +1644,7 @@ func main() {
             }
         }
 
-        // 域名选择变化时更新分类列表由上方初始化事件统一处理
+        // 领域选择变化时更新分类列表由上方初始化事件统一处理
 
         // ---------- 自定义下拉逻辑 ----------
         function initCustomSelects() {
