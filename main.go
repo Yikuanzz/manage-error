@@ -64,6 +64,7 @@ func main() {
 		api.GET("/domains", GetDomains)        // 获取所有领域
 		api.GET("/categories", GetCategories)  // 获取分类列表
 		api.GET("/export", ExportErrorCodes)   // 导出错误码为JSON
+		api.GET("/export-excel", ExportExcel)  // 导出错误码为Excel
 		api.POST("/upload-excel", UploadExcel) // 上传Excel文件导入错误码
 	}
 
@@ -98,6 +99,7 @@ func main() {
 				"GET /api/domains":              "获取所有领域",
 				"GET /api/categories":           "获取分类列表",
 				"GET /api/export":               "导出错误码为JSON(支持SDK使用)",
+				"GET /api/export-excel":         "导出错误码为Excel文件",
 				"POST /api/upload-excel":        "上传Excel文件导入错误码",
 				"GET /health":                   "健康检查",
 				"GET /api-doc":                  "API文档",

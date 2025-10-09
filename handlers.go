@@ -527,3 +527,153 @@ func max(m map[string]int) int {
 	}
 	return maxVal
 }
+
+// 导出所有错误码为Excel格式
+func ExportExcel(c *gin.Context) {
+	var errorCodes []ErrorCode
+
+	// 查询所有错误码
+	if err := DB.Order("domain, category, code").Find(&errorCodes).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, Response{
+			Code:    500,
+			Message: "查询失败: " + err.Error(),
+		})
+		return
+	}
+
+	// 创建新的Excel文件
+	f := excelize.NewFile()
+	defer f.Close()
+
+	sheetName := "错误码列表"
+	index, err := f.NewSheet(sheetName)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, Response{
+			Code:    500,
+			Message: "创建Excel工作表失败: " + err.Error(),
+		})
+		return
+	}
+
+	// 设置表头样式
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Bold:   true,
+			Size:   12,
+			Color:  "FFFFFF",
+			Family: "微软雅黑",
+		},
+		Fill: excelize.Fill{
+			Type:    "pattern",
+			Color:   []string{"4472C4"},
+			Pattern: 1,
+		},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+		Border: []excelize.Border{
+			{Type: "left", Color: "000000", Style: 1},
+			{Type: "top", Color: "000000", Style: 1},
+			{Type: "bottom", Color: "000000", Style: 1},
+			{Type: "right", Color: "000000", Style: 1},
+		},
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, Response{
+			Code:    500,
+			Message: "创建样式失败: " + err.Error(),
+		})
+		return
+	}
+
+	// 数据单元格样式
+	dataStyle, err := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{
+			Horizontal: "left",
+			Vertical:   "center",
+			WrapText:   true,
+		},
+		Border: []excelize.Border{
+			{Type: "left", Color: "D9D9D9", Style: 1},
+			{Type: "top", Color: "D9D9D9", Style: 1},
+			{Type: "bottom", Color: "D9D9D9", Style: 1},
+			{Type: "right", Color: "D9D9D9", Style: 1},
+		},
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, Response{
+			Code:    500,
+			Message: "创建数据样式失败: " + err.Error(),
+		})
+		return
+	}
+
+	// 写入表头
+	headers := []string{"领域", "分类", "错误码", "版本", "完整错误码", "中文消息", "英文消息", "解决建议"}
+	for i, header := range headers {
+		cell := fmt.Sprintf("%c1", 'A'+i)
+		f.SetCellValue(sheetName, cell, header)
+		f.SetCellStyle(sheetName, cell, cell, headerStyle)
+	}
+
+	// 设置列宽
+	columnWidths := map[string]float64{
+		"A": 15,  // 领域
+		"B": 15,  // 分类
+		"C": 12,  // 错误码
+		"D": 10,  // 版本
+		"E": 20,  // 完整错误码
+		"F": 30,  // 中文消息
+		"G": 40,  // 英文消息
+		"H": 40,  // 解决建议
+	}
+	for col, width := range columnWidths {
+		f.SetColWidth(sheetName, col, col, width)
+	}
+
+	// 写入数据
+	for i, errorCode := range errorCodes {
+		row := i + 2 // 从第2行开始写入数据（第1行是表头）
+		
+		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), errorCode.Domain)
+		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), errorCode.Category)
+		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), errorCode.Code)
+		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), errorCode.Version)
+		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), errorCode.FullCode)
+		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), errorCode.MessageCN)
+		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), errorCode.MessageEN)
+		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), errorCode.Suggestion)
+
+		// 应用数据样式到整行
+		cellRange := fmt.Sprintf("A%d:H%d", row, row)
+		f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("H%d", row), dataStyle)
+		_ = cellRange
+	}
+
+	// 设置行高
+	f.SetRowHeight(sheetName, 1, 25) // 表头行高
+
+	// 设置活动工作表
+	f.SetActiveSheet(index)
+	
+	// 删除默认的Sheet1
+	if f.GetSheetName(0) == "Sheet1" && sheetName != "Sheet1" {
+		f.DeleteSheet("Sheet1")
+	}
+
+	// 设置响应头，支持文件下载
+	filename := fmt.Sprintf("error_codes_%d.xlsx", time.Now().Unix())
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Transfer-Encoding", "binary")
+
+	// 写入响应
+	if err := f.Write(c.Writer); err != nil {
+		c.JSON(http.StatusInternalServerError, Response{
+			Code:    500,
+			Message: "导出Excel失败: " + err.Error(),
+		})
+		return
+	}
+}
