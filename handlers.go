@@ -109,6 +109,20 @@ func UpdateErrorCode(c *gin.Context) {
 		return
 	}
 
+	// 检查是否修改了领域、分类或错误码
+	newFullCode := GenerateFullCode(updateData.Domain, updateData.Category, updateData.Code)
+	if newFullCode != fullCode {
+		// 检查新的完整错误码是否已经存在
+		var existingCode ErrorCode
+		if err := DB.Where("full_code = ?", newFullCode).First(&existingCode).Error; err == nil {
+			c.JSON(http.StatusConflict, Response{
+				Code:    409,
+				Message: "新的错误码 " + newFullCode + " 已经存在，无法更新",
+			})
+			return
+		}
+	}
+
 	// 更新时间戳
 	updateData.UpdatedAt = time.Now().Unix()
 
@@ -121,8 +135,8 @@ func UpdateErrorCode(c *gin.Context) {
 		return
 	}
 
-	// 重新查询更新后的数据
-	DB.Where("full_code = ?", fullCode).First(&errorCode)
+	// 重新查询更新后的数据（使用新的 full_code）
+	DB.Where("full_code = ?", newFullCode).First(&errorCode)
 
 	c.JSON(http.StatusOK, Response{
 		Code:    200,

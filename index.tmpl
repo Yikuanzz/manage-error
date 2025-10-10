@@ -863,20 +863,20 @@
                     <input type="hidden" id="editFullCode">
                     <div class="form-row">
                         <div class="form-col">
-                            <label for="editDomain">领域</label>
-                            <input type="text" id="editDomain" readonly>
+                            <label for="editDomain">领域 *</label>
+                            <input type="text" id="editDomain" required>
                         </div>
                         <div class="form-col">
-                            <label for="editCategory">分类</label>
-                            <input type="text" id="editCategory" readonly>
+                            <label for="editCategory">分类 *</label>
+                            <input type="text" id="editCategory" required>
                         </div>
                         <div class="form-col">
-                            <label for="editCode">错误码</label>
-                            <input type="text" id="editCode" readonly>
+                            <label for="editCode">错误码 *</label>
+                            <input type="text" id="editCode" required>
                         </div>
                         <div class="form-col">
-                            <label for="editVersion">版本</label>
-                            <input type="text" id="editVersion" readonly>
+                            <label for="editVersion">版本 *</label>
+                            <input type="text" id="editVersion" required pattern="^\d+\.\d+(\.\d+)?$" title="版本号格式应为 x.y 或 x.y.z，如：1.0 或 1.0.0">
                         </div>
                     </div>
                     <div class="form-row">
@@ -1367,11 +1367,14 @@ func main() {
             event.preventDefault();
             
             const fullCode = document.getElementById('editFullCode').value;
-            const formData = new FormData(event.target);
             const data = {
-                message_cn: formData.get('editMessageCn') || document.getElementById('editMessageCn').value,
-                message_en: formData.get('editMessageEn') || document.getElementById('editMessageEn').value,
-                suggestion: formData.get('editSuggestion') || document.getElementById('editSuggestion').value
+                domain: document.getElementById('editDomain').value,
+                category: document.getElementById('editCategory').value,
+                code: document.getElementById('editCode').value,
+                version: document.getElementById('editVersion').value,
+                message_cn: document.getElementById('editMessageCn').value,
+                message_en: document.getElementById('editMessageEn').value,
+                suggestion: document.getElementById('editSuggestion').value
             };
             
             try {
@@ -1389,6 +1392,9 @@ func main() {
                     showMessage('✅ 错误码更新成功！', 'success');
                     closeEditModal();
                     loadErrorCodes(1);
+                    // 刷新领域和分类列表，因为可能有新的值
+                    loadDomains();
+                    loadCategories();
                 } else {
                     showMessage('❌ 更新失败: ' + result.message, 'danger');
                 }
