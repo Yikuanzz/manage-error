@@ -722,6 +722,7 @@
                                 <th>完整错误码</th>
                                 <th>领域</th>
                                 <th>分类</th>
+                                <th>Code</th>
                                 <th>版本</th>
                                 <th>中文消息</th>
                                 <th>英文消息</th>
@@ -1266,7 +1267,7 @@ func main() {
             tbody.innerHTML = '';
             
             if (errorCodes.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">暂无错误码数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #999;">暂无错误码数据</td></tr>';
                 return;
             }
             
@@ -1276,6 +1277,7 @@ func main() {
                     <td><strong>${item.full_code}</strong></td>
                     <td><span class="badge badge-domain">${item.domain}</span></td>
                     <td><span class="badge badge-category">${item.category}</span></td>
+                    <td>${item.code || '-'}</td>
                     <td><span class="badge badge-version">${item.version}</span></td>
                     <td>${item.message_cn || '-'}</td>
                     <td>${item.message_en || '-'}</td>
