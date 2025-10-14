@@ -18,7 +18,7 @@ pipeline {
                         echo "开始运行测试..."
                         go test -v ./...
                         echo "开始编译程序..."
-                        go build -o error-app main.go
+                        go build -o error-app .
                         echo "构建成功！二进制文件已生成"
                         ls -lh error-app
                         
