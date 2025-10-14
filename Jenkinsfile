@@ -70,7 +70,8 @@ pipeline {
                         # 从 Jenkins 工作空间复制部署制品
                         echo '📦 解压部署制品...'
                         if [ -d "${WORKSPACE}/deploy" ]; then
-                            cp -f ${WORKSPACE}/deploy/* \${DEPLOY_DIR}/ || true
+                            # 复制所有文件（包括隐藏文件）
+                            cp -rf ${WORKSPACE}/deploy/. \${DEPLOY_DIR}/
                             ls -lh ${appName} *.tmpl .env 2>/dev/null || echo "⚠️ 某些文件可能缺失"
                         else
                             echo "❌ deploy 目录不存在！"
@@ -243,6 +244,8 @@ pipeline {
         success {
             node('master') {
                 echo '🎉 Pipeline 执行成功！应用已部署到生产环境'
+                // 邮件通知已暂时禁用，如需启用请配置 Jenkins 邮件服务器后取消注释
+                /*
                 script {
                     try {
                         emailext (
@@ -274,11 +277,14 @@ pipeline {
                         echo "📧 发送成功邮件失败: ${e.getMessage()}"
                     }
                 }
+                */
             }
         }
         failure {
             node('master') {
                 echo '❌ Pipeline 执行失败，请检查日志'
+                // 邮件通知已暂时禁用，如需启用请配置 Jenkins 邮件服务器后取消注释
+                /*
                 script {
                     try {
                         emailext (
@@ -310,6 +316,7 @@ pipeline {
                         echo "📧 发送失败邮件失败: ${e.getMessage()}"
                     }
                 }
+                */
             }
         }
         always {
