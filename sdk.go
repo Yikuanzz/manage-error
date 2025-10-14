@@ -140,7 +140,7 @@ func (sdk *ErrorCodeSDK) Exists(fullCode string) bool {
 	return exists
 }
 
-// GetByDomain 获取指定域名下的所有错误码
+// GetByDomain 获取指定领域下的所有错误码
 func (sdk *ErrorCodeSDK) GetByDomain(domain string) []ErrorCodeResult {
 	sdk.mutex.RLock()
 	defer sdk.mutex.RUnlock()
@@ -186,7 +186,7 @@ func (sdk *ErrorCodeSDK) GetByCategory(domain, category string) []ErrorCodeResul
 	return results
 }
 
-// GetAllDomains 获取所有域名列表
+// GetAllDomains 获取所有领域列表
 func (sdk *ErrorCodeSDK) GetAllDomains() []string {
 	sdk.mutex.RLock()
 	defer sdk.mutex.RUnlock()
@@ -203,7 +203,7 @@ func (sdk *ErrorCodeSDK) GetAllDomains() []string {
 	return domains
 }
 
-// GetCategoriesByDomain 获取指定域名下的所有分类
+// GetCategoriesByDomain 获取指定领域下的所有分类
 func (sdk *ErrorCodeSDK) GetCategoriesByDomain(domain string) []string {
 	sdk.mutex.RLock()
 	defer sdk.mutex.RUnlock()
