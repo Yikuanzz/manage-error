@@ -52,7 +52,7 @@ pipeline {
                     def appName = 'error-app'
                     def pidFile = "${appName}.pid"
                     def logFile = 'app.log'
-                    def appPort = 7930
+                    def appPort = 6489
                     def healthCheckUrl = "http://localhost:${appPort}/"
                     def maxRetries = 15  // 最多重试15次
                     def retryInterval = 2  // 每次间隔2秒
