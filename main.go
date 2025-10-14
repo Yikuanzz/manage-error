@@ -114,7 +114,7 @@ func main() {
 	})
 
 	// 启动服务
-	port := getEnv("PORT", "8080")
+	port := getEnv("PORT", "7930")
 	log.Printf("🚀 错误码管理服务启动成功！")
 	log.Printf("🌐 网页管理界面: http://localhost:%s", port)
 	log.Printf("📖 API文档: http://localhost:%s/api-doc", port)
